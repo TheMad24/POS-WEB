@@ -11,4 +11,4 @@ const auditLogSchema = new mongoose.Schema(
     { timestamps: { createdAt: true, updatedAt: false } }
 )
 
-export const AuditLog = mongoose.model('AuditLog', auditLogSchema);
+export default mongoose.model('AuditLog', auditLogSchema);

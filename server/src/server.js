@@ -2,6 +2,9 @@ import app from './app.js';
 import {env} from './config/env.js';
 import {connectDB, disconnectDB} from './config/db.js';
 import {logger} from './utils/Logger.js';
+import "./models/Product.js";
+import "./models/Variant.js";
+import "./models/StockMovement.js";
 
 try {
     await connectDB();
