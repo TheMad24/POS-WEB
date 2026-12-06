@@ -9,6 +9,7 @@ import products from "./product.routes.js";
 import variants from "./variant.routes.js";
 import stock from "./stock.routes.js";
 import sales from "./sale.routes.js";
+import reports from "./report.routes.js";
 
 const router = Router();
 router.use('/health', health);
@@ -18,6 +19,7 @@ router.use("/products", products);
 router.use("/variants", variants);
 router.use("/stock", stock);
 router.use("/sales", sales);
+router.use("/reports", reports);
 
 
 

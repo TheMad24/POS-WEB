@@ -121,3 +121,20 @@ export async function movementsFor(variantId, limit = 50) {
     .limit(limit)
     .populate("user", "name username");
 }
+
+export async function stockValue() {
+  const [row] = await Variant.aggregate([
+    { $match: { active: true } },
+    {
+      $group: {
+        _id: null,
+        units: { $sum: "$stock" },
+        costValue: { $sum: { $multiply: ["$stock", "$costPrice"] } },
+        retailValue: { $sum: { $multiply: ["$stock", "$sellPrice"] } },
+      },
+    },
+  ]);
+  return row
+    ? { units: row.units, costValue: row.costValue, retailValue: row.retailValue }
+    : { units: 0, costValue: 0, retailValue: 0 };
+}

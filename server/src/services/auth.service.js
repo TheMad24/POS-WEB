@@ -1,4 +1,4 @@
-import {User} from "../models/User.js";
+import User from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
 import { hashPassword, verifyPassword } from "../utils/password.js";
 import { verifyRefresh } from "../utils/tokens.js";

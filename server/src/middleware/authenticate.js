@@ -1,4 +1,4 @@
-import {User} from "../models/User.js";
+import User from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
 import { verifyAccess } from "../utils/tokens.js";
 
