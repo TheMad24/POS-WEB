@@ -1,6 +1,9 @@
 import Variant from "../models/Variant.js";
 import StockMovement from "../models/StockMovement.js";
 import { AppError } from "../utils/AppError.js";
+import mongoose from "mongoose";
+import Product from "../models/Product.js";
+import Category from "../models/Category.js";
 
 export async function recordMovement(
   { variantId, type, quantity, userId, reason = "", reference },
@@ -28,4 +31,78 @@ export async function recordMovement(
     throw err;
   }
   return variant;
+}
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export async function listStock({ q, category, filter, page, limit }) {
+  const match = {};
+  if (category) match["product.category"] = new mongoose.Types.ObjectId(category);
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), "i");
+    match.$or = [{ "product.name": rx }, { "product.brand": rx }, { barcode: rx }, { color: rx }];
+  }
+  if (filter === "low") match.$expr = { $lte: ["$stock", "$lowStockAt"] };
+  if (filter === "out") match.stock = 0;
+
+  const [result] = await Variant.aggregate([
+    { $match: { active: true } },
+    { $lookup: { from: Product.collection.name, localField: "product", foreignField: "_id", as: "product" } },
+    { $unwind: "$product" },
+    { $match: { "product.active": true } },
+    { $lookup: { from: Category.collection.name, localField: "product.category", foreignField: "_id", as: "category" } },
+    { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+    { $match: match },
+    {
+      $facet: {
+        rows: [
+          { $sort: { "product.name": 1, color: 1, size: 1 } },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+        ],
+        total: [{ $count: "n" }],
+        summary: [
+          {
+            $group: {
+              _id: null,
+              units: { $sum: "$stock" },
+              costValue: { $sum: { $multiply: ["$stock", "$costPrice"] } },
+              retailValue: { $sum: { $multiply: ["$stock", "$sellPrice"] } },
+            },
+          },
+        ],
+      },
+    },
+  ]).collation({ locale: "en", strength: 2 });
+
+  const total = result.total[0]?.n ?? 0;
+  const s = result.summary[0] ?? { units: 0, costValue: 0, retailValue: 0 };
+  return {
+    rows: result.rows,
+    total,
+    page,
+    pages: Math.ceil(total / limit),
+    summary: { units: s.units, costValue: s.costValue, retailValue: s.retailValue },
+  };
+}
+
+export async function findByBarcode(code) {
+  const variant = await Variant.findOne({ barcode: code, active: true }).populate({
+    path: "product",
+    select: "name brand category images active",
+  });
+  if (!variant || !variant.product?.active) {
+    throw new AppError(404, "NOT_FOUND", "No product with this barcode");
+  }
+  return variant;
+}
+
+export async function movementsFor(variantId, limit = 50) {
+  if (!(await Variant.exists({ _id: variantId }))) {
+    throw new AppError(404, "NOT_FOUND", "Variant not found");
+  }
+  return StockMovement.find({ variant: variantId })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .populate("user", "name username");
 }
