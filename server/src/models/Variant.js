@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 
-const isMoney = { validator: Number.isInteger, message: "{PATH} must be a whole number" };
+const isMoney = {
+  validator: (v) => v == null || Number.isInteger(v),
+  message: "{PATH} must be a whole number",
+};
 
 const variantSchema = new mongoose.Schema(
   {
@@ -19,11 +22,10 @@ const variantSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-variantSchema.pre("validate", function (next) {
+variantSchema.pre("validate", function () {
   if (this.promoPrice != null && this.promoPrice >= this.sellPrice) {
     this.invalidate("promoPrice", "promoPrice must be lower than sellPrice");
   }
-  next();
 });
 
 // The price the customer actually pays right now

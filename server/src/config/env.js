@@ -9,6 +9,7 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32),
   ACCESS_TTL_MIN: z.coerce.number().default(15),
   REFRESH_TTL_DAYS: z.coerce.number().default(7),
+  USE_TRANSACTIONS: z.enum(["true", "false"]).default("false"),
 });
 
 const parsed = schema.safeParse(process.env);
