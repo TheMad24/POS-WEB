@@ -43,3 +43,15 @@ export function toStockRow(row, user) {
   if (isAdmin(user)) out.costPrice = row.costPrice;
   return out;
 }
+
+export function serializeSale(sale, user) {
+  const obj = sale.toObject();
+  delete obj.__v;
+  if (isAdmin(user)) {
+    obj.profit = obj.total - obj.costTotal;
+  } else {
+    delete obj.costTotal;
+    obj.items = obj.items.map(({ unitCost, ...item }) => item);
+  }
+  return obj;
+}

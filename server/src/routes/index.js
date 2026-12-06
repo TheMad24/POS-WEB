@@ -8,7 +8,7 @@ import categories from "./category.routes.js";
 import products from "./product.routes.js";
 import variants from "./variant.routes.js";
 import stock from "./stock.routes.js";
-
+import sales from "./sale.routes.js";
 
 const router = Router();
 router.use('/health', health);
@@ -17,6 +17,7 @@ router.use("/categories", categories);
 router.use("/products", products);
 router.use("/variants", variants);
 router.use("/stock", stock);
+router.use("/sales", sales);
 
 
 

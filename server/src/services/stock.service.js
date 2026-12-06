@@ -1,10 +1,14 @@
+import mongoose from "mongoose";
 import Variant from "../models/Variant.js";
 import StockMovement from "../models/StockMovement.js";
-import { AppError } from "../utils/AppError.js";
-import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Category from "../models/Category.js";
+import { AppError } from "../utils/AppError.js";
 
+// ---------------------------------------------------------------
+// The ONLY place where Variant.stock is changed.
+// Every change writes a StockMovement (the ledger is never edited).
+// ---------------------------------------------------------------
 export async function recordMovement(
   { variantId, type, quantity, userId, reason = "", reference },
   session
@@ -12,13 +16,15 @@ export async function recordMovement(
   const filter = { _id: variantId };
   if (quantity < 0) filter.stock = { $gte: -quantity };   // can't go below zero
 
-  // One atomic operation: check and change in a single step
+  // One atomic operation: the check and the change happen together
   const variant = await Variant.findOneAndUpdate(
     filter,
     { $inc: { stock: quantity } },
     { returnDocument: "after", session }
   );
-  if (!variant) throw new AppError(409, "INSUFFICIENT_STOCK", "Not enough stock");
+  if (!variant) {
+    throw new AppError(409, "INSUFFICIENT_STOCK", "Not enough stock", { variantId });
+  }
 
   try {
     await StockMovement.create(
@@ -33,6 +39,9 @@ export async function recordMovement(
   return variant;
 }
 
+// ---------------------------------------------------------------
+// Stock view
+// ---------------------------------------------------------------
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function listStock({ q, category, filter, page, limit }) {
@@ -86,6 +95,9 @@ export async function listStock({ q, category, filter, page, limit }) {
   };
 }
 
+// ---------------------------------------------------------------
+// Barcode lookup (used by the counter on every scan)
+// ---------------------------------------------------------------
 export async function findByBarcode(code) {
   const variant = await Variant.findOne({ barcode: code, active: true }).populate({
     path: "product",
@@ -97,6 +109,9 @@ export async function findByBarcode(code) {
   return variant;
 }
 
+// ---------------------------------------------------------------
+// Movement history of one variant (admin only, enforced in the route)
+// ---------------------------------------------------------------
 export async function movementsFor(variantId, limit = 50) {
   if (!(await Variant.exists({ _id: variantId }))) {
     throw new AppError(404, "NOT_FOUND", "Variant not found");

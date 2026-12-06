@@ -10,6 +10,13 @@ const schema = z.object({
   ACCESS_TTL_MIN: z.coerce.number().default(15),
   REFRESH_TTL_DAYS: z.coerce.number().default(7),
   USE_TRANSACTIONS: z.enum(["true", "false"]).default("false"),
+  SHOP_TIMEZONE: z
+  .string()
+  .default("UTC")
+  .refine((tz) => {
+    try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; }
+    catch { return false; }
+  }, "Invalid timezone name"),
 });
 
 const parsed = schema.safeParse(process.env);
