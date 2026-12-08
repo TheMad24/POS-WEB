@@ -1,6 +1,6 @@
 import { env } from "../config/env.js";
 import { connectDB, disconnectDB } from "../config/db.js";
-import { User } from "../models/User.js";
+import  User  from "../models/User.js";
 import { hashPassword } from "../utils/password.js";
 import { ROLES } from "../config/roles.js";
 
